@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>SQL Weekly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a query console — sticky toolbar, then two panes (brief | editor + result grid) that stack on phones. */
+:root {
+  --paper: #f3f5f9;
+  --sheet: #ffffff;
+  --ink: #18203a;
+  --muted: #5d6680;
+  --line: #d9deea;
+  --accent: #2f4bd6;
+  --accent-soft: #e5e9fc;
+  --code-bg: #eef1f8;
+  --easy: #1f8a5b;
+  --medium: #b56b07;
+  --hard: #c0364a;
+  --ok-bg: #e3f4ec;
+  --bad-bg: #fbe7ea;
+  --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141f; --sheet: #171c2a; --ink: #e4e8f4; --muted: #98a1ba; --line: #2a3145;
+    --accent: #8197ff; --accent-soft: #232c52; --code-bg: #1d2335;
+    --easy: #4cc790; --medium: #f0a643; --hard: #ff7d8f; --ok-bg: #16342a; --bad-bg: #3a1c24;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141f; --sheet: #171c2a; --ink: #e4e8f4; --muted: #98a1ba; --line: #2a3145;
+  --accent: #8197ff; --accent-soft: #232c52; --code-bg: #1d2335;
+  --easy: #4cc790; --medium: #f0a643; --hard: #ff7d8f; --ok-bg: #16342a; --bad-bg: #3a1c24;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1440px; margin: 0 auto; }
+
+/* Header */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--sheet); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 12px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.brand h1 span { color: var(--accent); }
+.brand small { color: var(--muted); font-size: 13px; }
+.progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { width: 120px; height: 6px; border-radius: 3px; background: var(--code-bg); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+select { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; max-width: 100%; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--sheet); border: 0; padding: 6px 10px; font-size: 13px; border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.btn { border: 1px solid var(--line); background: var(--sheet); border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Main panes */
+main .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; padding-block: 16px 32px; }
+@media (max-width: 900px) { main .wrap { grid-template-columns: minmax(0, 1fr); } }
+.pane { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.brief { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); white-space: nowrap; }
+.chip.d-Easy { color: var(--easy); border-color: currentColor; }
+.chip.d-Medium { color: var(--medium); border-color: currentColor; }
+.chip.d-Hard { color: var(--hard); border-color: currentColor; }
+.chip.solved { background: var(--ok-bg); color: var(--easy); border-color: transparent; }
+.brief h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.2; margin: 0; text-wrap: balance; }
+.brief h2 .num { color: var(--muted); font-weight: 500; }
+.prompt { margin: 0; max-width: 65ch; font-size: 16px; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+h3.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.dataset-desc { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.tbl { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-family: var(--font-mono); font-size: 12px; min-width: 0; }
+.tbl header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+.tbl strong { font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.tbl button { font-family: var(--font-body); font-size: 11px; border: 0; background: none; color: var(--muted); padding: 0; text-decoration: underline; }
+.tbl ul { list-style: none; margin: 0; padding: 0; }
+.tbl li { display: flex; justify-content: space-between; gap: 8px; }
+.tbl li span:last-child { color: var(--muted); }
+.tbl li.pk span:first-child { font-weight: 600; }
+.pk-tag { font-style: normal; font-size: 9px; letter-spacing: .06em; color: var(--accent); border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; vertical-align: 1px; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+details summary { cursor: pointer; font-weight: 500; font-size: 14px; }
+details[open] summary { margin-bottom: 8px; }
+pre.sol { margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; }
+
+/* Console */
+.console { display: flex; flex-direction: column; overflow: hidden; }
+.console-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.console-bar .hint-keys { margin-left: auto; font-size: 12px; color: var(--muted); }
+.console-bar kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+textarea#editor { display: block; width: 100%; min-height: 240px; resize: vertical; border: 0; padding: 14px 16px; font-family: var(--font-mono); font-size: 14px; line-height: 1.6; background: var(--code-bg); tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+textarea#editor:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.output { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
+.verdict { border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+.verdict.ok { background: var(--ok-bg); color: var(--easy); }
+.verdict.bad { background: var(--bad-bg); color: var(--hard); }
+.verdict.info { background: var(--accent-soft); color: var(--accent); }
+.verdict b { font-weight: 600; }
+.result-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+.grid-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 6px; }
+table.grid { border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
+table.grid th { position: sticky; top: 0; background: var(--sheet); text-align: left; font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 10px; }
+table.grid td { padding: 5px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.grid tr:last-child td { border-bottom: 0; }
+table.grid td.num { text-align: right; }
+table.grid td.null { color: var(--muted); font-style: italic; }
+.empty { color: var(--muted); font-size: 14px; padding: 24px 4px; text-align: center; }
+.tabs { display: inline-flex; gap: 4px; }
+.tabs button { border: 1px solid var(--line); background: var(--sheet); border-radius: 999px; font-size: 12px; padding: 2px 10px; }
+.tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* Problem list drawer */
+.drawer-backdrop { position: fixed; inset: 0; background: rgb(10 14 30 / 0.35); z-index: 20; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--sheet); z-index: 21; border-left: 1px solid var(--line); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { font-family: var(--font-display); font-size: 18px; margin: 0; }
+.drawer-body { overflow-y: auto; padding: 8px 16px 24px; }
+.week { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.week-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.week-title strong { font-family: var(--font-display); font-size: 15px; }
+.week-title span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist button { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; text-align: left; border: 0; background: none; padding: 5px 6px; border-radius: 5px; font-size: 14px; }
+.plist button:hover:not(:disabled) { background: var(--code-bg); }
+.plist button[aria-current="true"] { background: var(--accent-soft); }
+.plist .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.plist .d { font-size: 11px; }
+.plist .d.Easy { color: var(--easy); } .plist .d.Medium { color: var(--medium); } .plist .d.Hard { color: var(--hard); }
+.plist .t.done::after { content: " ✓"; color: var(--easy); }
+.locked { color: var(--muted); font-size: 13px; padding: 4px 6px; }
+
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>SQL<span>.</span>Weekly</h1><small id="weekLabel">Week 1 of 10</small></div>
+    <div class="controls">
+      <div class="field">
+        <label for="conceptSel">Topic</label>
+        <select id="conceptSel"></select>
+      </div>
+      <div class="field">
+        <label id="diffLabel">Difficulty</label>
+        <div class="seg" id="diffSeg" role="group" aria-labelledby="diffLabel">
+          <button type="button" data-d="Any" aria-pressed="true">Any</button>
+          <button type="button" data-d="Easy" aria-pressed="false">Easy</button>
+          <button type="button" data-d="Medium" aria-pressed="false">Medium</button>
+          <button type="button" data-d="Hard" aria-pressed="false">Hard</button>
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="randomBtn" style="align-self:flex-end">Random problem</button>
+      <button type="button" class="btn" id="listBtn" style="align-self:flex-end">All problems</button>
+    </div>
+    <div class="progress"><div class="bar"><i id="barFill"></i></div><span id="progressText">0 / 100 solved</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="pane brief" id="brief" aria-live="polite"><div class="loading">Loading the SQL engine…</div></section>
+    <section class="pane console">
+      <div class="console-bar">
+        <button type="button" class="btn primary" id="runBtn" disabled>Run</button>
+        <button type="button" class="btn" id="submitBtn" disabled>Submit</button>
+        <button type="button" class="btn ghost" id="resetBtn">Reset</button>
+        <span class="hint-keys"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> runs · <kbd>Shift</kbd> + <kbd>Enter</kbd> submits</span>
+      </div>
+      <label for="editor" class="note" style="position:absolute;left:-9999px">SQL editor</label>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="-- Write your SQLite query here"></textarea>
+      <div class="output" id="output"><div class="empty">Run a query to see its result here.</div></div>
+    </section>
+  </div>
+</main>
+
+<div class="drawer-backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="All problems">
+  <div class="drawer-head"><h2>All problems</h2><button type="button" class="btn ghost" id="closeDrawer">Close</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script src="data/datasets.js"></script>
+<script src="data/problems.js"></script>
+<script src="js/checker.js"></script>
+<script src="vendor/sql-asm.js"></script>
+<script>
+(function () {
+  // Week 1 = the week of Mon 9 Nov 2026; a new topic unlocks every Monday 00:00 local time.
+  const START = new Date(2026, 10, 9);
+  const DAY = 86400000;
+  const STORE_KEY = "sqlweekly:v1";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+  // ---------- persistence (per browser) ----------
+  let state = { solved: {}, drafts: {}, last: null };
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
+
+  // ---------- unlocking ----------
+  function currentWeek() {
+    const w = Math.floor((Date.now() - START.getTime()) / (7 * DAY)) + 1;
+    return Math.max(1, Math.min(10, w));
+  }
+  const WEEK = currentWeek();
+  const unlocked = (p) => p.week <= WEEK;
+  const unlockDate = (week) => new Date(START.getTime() + (week - 1) * 7 * DAY);
+  const fmtDate = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+  // ---------- SQL engine ----------
+  let SQL = null;
+  const expectedCache = {};
+  function freshDb(dataset) { const db = new SQL.Database(); db.run(DATASETS[dataset].sql); return db; }
+  function runQuery(dataset, sql) {
+    const db = freshDb(dataset);
+    try {
+      const res = db.exec(sql);
+      return res.length ? res[res.length - 1] : { columns: [], values: [] };
+    } finally { db.close(); }
+  }
+  function expected(p) {
+    if (!expectedCache[p.id]) expectedCache[p.id] = runQuery(p.dataset, p.solution);
+    return expectedCache[p.id];
+  }
+  const schemaCache = {};
+  function schema(dataset) {
+    if (schemaCache[dataset]) return schemaCache[dataset];
+    const db = freshDb(dataset);
+    const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid")[0].values.map((r) => r[0]);
+    const out = tables.map((t) => ({ name: t, cols: db.exec(`PRAGMA table_info(${t})`)[0].values.map((r) => ({ name: r[1], type: r[2] || "", pk: r[5] > 0 })) }));
+    db.close();
+    return (schemaCache[dataset] = out);
+  }
+
+  // ---------- UI state ----------
+  let current = null;
+  let filterConcept = "all";
+  let filterDiff = "Any";
+  let resultTab = "yours";
+  let lastRun = null;
+
+  function fillConcepts() {
+    const sel = $("conceptSel");
+    sel.innerHTML = `<option value="all">All unlocked topics</option>` + CONCEPTS.map((c) =>
+      `<option value="${c.id}" ${c.week > WEEK ? "disabled" : ""}>W${c.week} · ${esc(c.name)}${c.week > WEEK ? " (locked)" : ""}</option>`).join("");
+    sel.value = filterConcept;
+  }
+
+  function updateProgress() {
+    const n = Object.keys(state.solved).length;
+    $("progressText").textContent = `${n} / ${PROBLEMS.length} solved`;
+    $("barFill").style.width = `${(n / PROBLEMS.length) * 100}%`;
+    const next = WEEK < 10 ? ` · next topic ${fmtDate(unlockDate(WEEK + 1))}` : "";
+    $("weekLabel").textContent = `Week ${WEEK} of 10${next}`;
+  }
+
+  function pool() {
+    return PROBLEMS.filter((p) => unlocked(p) && (filterConcept === "all" || p.concept === filterConcept) && (filterDiff === "Any" || p.difficulty === filterDiff));
+  }
+
+  function pickRandom() {
+    const all = pool();
+    if (!all.length) return showMessage("No unlocked problems match this topic and difficulty yet.");
+    const unsolved = all.filter((p) => !state.solved[p.id] && (!current || p.id !== current.id));
+    const from = unsolved.length ? unsolved : all.filter((p) => !current || p.id !== current.id);
+    const p = (from.length ? from : all)[Math.floor(Math.random() * (from.length ? from.length : all.length))];
+    openProblem(p.id);
+  }
+
+  function showMessage(text) {
+    $("output").innerHTML = `<div class="verdict info">${esc(text)}</div>`;
+  }
+
+  function openProblem(id) {
+    const p = PROBLEMS.find((x) => x.id === id);
+    if (!p || !unlocked(p)) return;
+    if (current) { state.drafts[current.id] = $("editor").value; }
+    current = p;
+    state.last = id;
+    save();
+    try { if (location.hash !== `#p${id}`) history.replaceState(null, "", `#p${id}`); } catch (e) {}
+    renderBrief();
+    $("editor").value = state.drafts[id] != null ? state.drafts[id] : "";
+    lastRun = null;
+    $("output").innerHTML = `<div class="empty">Run a query to see its result here.</div>`;
+    renderDrawer();
+  }
+
+  function renderBrief() {
+    const p = current;
+    const c = CONCEPTS.find((x) => x.id === p.concept);
+    const ds = DATASETS[p.dataset];
+    const used = new Set((p.solution.match(/\b(from|join)\s+([a-z_]+)/gi) || []).map((m) => m.split(/\s+/).pop().toLowerCase()));
+    const tables = schema(p.dataset).slice().sort((a, b) => (used.has(b.name) - used.has(a.name)));
+    $("brief").innerHTML = `
+      <div class="meta">
+        <span class="chip d-${p.difficulty}">${p.difficulty}</span>
+        <span class="chip">W${c.week} · ${esc(c.name)}</span>
+        <span class="chip">${esc(ds.title)}</span>
+        ${p.ordered ? `<span class="chip" title="Row order is checked">Order matters</span>` : `<span class="chip" title="Any row order is accepted">Any row order</span>`}
+        ${state.solved[p.id] ? `<span class="chip solved">Solved</span>` : ""}
+      </div>
+      <h2><span class="num">#${p.id}</span> ${esc(p.title)}</h2>
+      <p class="prompt">${md(p.prompt)}</p>
+      <p class="note">Only the number and order of columns are checked, not their names. Numbers match within ±0.005.</p>
+      <div>
+        <h3 class="label">Tables · ${esc(ds.title)}</h3>
+        <p class="dataset-desc">${esc(ds.description)}</p>
+        <div class="tables">${tables.map((t) => `
+          <div class="tbl">
+            <header><strong>${esc(t.name)}</strong><button type="button" data-preview="${esc(t.name)}">preview</button></header>
+            <ul>${t.cols.map((col) => `<li class="${col.pk ? "pk" : ""}"><span>${esc(col.name)}${col.pk ? ' <em class="pk-tag">PK</em>' : ""}</span><span>${esc(col.type.toLowerCase())}</span></li>`).join("")}</ul>
+          </div>`).join("")}
+        </div>
+      </div>
+      <details><summary>Hint</summary><p class="prompt" style="font-size:14px">${md(p.hint)}</p></details>
+      <details id="solDetails"><summary>Show a solution</summary><pre class="sol">${esc(formatSql(p.solution))}</pre></details>
+    `;
+    $("brief").querySelectorAll("[data-preview]").forEach((b) => b.addEventListener("click", () => {
+      const t = b.getAttribute("data-preview");
+      const res = runQuery(p.dataset, `SELECT * FROM ${t}`);
+      $("output").innerHTML = `<div class="result-head"><span>Preview of <code>${esc(t)}</code></span><span>${res.values.length} rows</span></div>` + gridHtml(res);
+    }));
+  }
+
+  function formatSql(sql) {
+    return sql
+      .replace(/\s+(FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|UNION ALL|UNION|INTERSECT|EXCEPT|WINDOW)\s+/g, "\n$1 ")
+      .replace(/\s+((?:LEFT )?JOIN)\s+/g, "\n  $1 ")
+      .replace(/\),\s+([a-z_]+ AS \()/gi, "),\n$1")
+      .replace(/\)\s+SELECT\s+/g, ")\nSELECT ");
+  }
+
+  function cellHtml(v) {
+    if (v === null || v === undefined) return `<td class="null">NULL</td>`;
+    if (typeof v === "number") return `<td class="num">${Number.isInteger(v) ? v : +v.toFixed(6)}</td>`;
+    return `<td>${esc(v)}</td>`;
+  }
+  function gridHtml(res, limit = 500) {
+    if (!res.columns.length) return `<div class="empty">The statement ran but returned no result set.</div>`;
+    const rows = res.values.slice(0, limit);
+    return `<div class="grid-wrap"><table class="grid"><thead><tr>${res.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.length ? rows.map((r) => `<tr>${r.map(cellHtml).join("")}</tr>`).join("") : `<tr><td colspan="${res.columns.length}" class="null">0 rows</td></tr>`}</tbody></table></div>`;
+  }
+
+  function renderOutput(verdictHtml) {
+    const exp = current ? expected(current) : null;
+    const tabs = lastRun && exp ? `<div class="tabs" role="group" aria-label="Result view">
+        <button type="button" data-tab="yours" aria-pressed="${resultTab === "yours"}">Your result</button>
+        <button type="button" data-tab="expected" aria-pressed="${resultTab === "expected"}">Expected</button></div>` : "";
+    let body = "";
+    if (lastRun && lastRun.error) body = "";
+    else if (resultTab === "expected" && exp) body = `<div class="result-head"><span>Expected output</span><span>${exp.values.length} rows</span></div>${gridHtml(exp)}`;
+    else if (lastRun) body = `<div class="result-head"><span>Your output</span><span>${lastRun.res.values.length} rows · ${lastRun.ms} ms</span></div>${gridHtml(lastRun.res)}`;
+    $("output").innerHTML = (verdictHtml || "") + (tabs ? `<div class="result-head">${tabs}</div>` : "") + body;
+    $("output").querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { resultTab = b.dataset.tab; renderOutput(verdictHtml); }));
+  }
+
+  function execute(submit) {
+    if (!current || !SQL) return;
+    const sql = $("editor").value.trim();
+    state.drafts[current.id] = $("editor").value; save();
+    if (!sql) { showMessage("Write a query first."); return; }
+    const t0 = performance.now();
+    try {
+      const res = runQuery(current.dataset, sql);
+      lastRun = { res, ms: Math.max(1, Math.round(performance.now() - t0)) };
+    } catch (e) {
+      lastRun = { error: e.message };
+      resultTab = "yours";
+      renderOutput(`<div class="verdict bad"><b>SQL error.</b> ${esc(e.message)}</div>`);
+      return;
+    }
+    resultTab = "yours";
+    if (!submit) { renderOutput(""); return; }
+    const cmp = SQLChecker.compare(expected(current), lastRun.res, current.ordered);
+    if (cmp.ok) {
+      const first = !state.solved[current.id];
+      state.solved[current.id] = Date.now(); save();
+      updateProgress(); renderBrief(); renderDrawer();
+      renderOutput(`<div class="verdict ok"><b>Accepted.</b> ${first ? "Problem marked as solved." : "Still correct."} <button type="button" class="btn" id="nextBtn" style="margin-left:8px">Next problem</button></div>`);
+      const nb = $("nextBtn"); if (nb) nb.addEventListener("click", pickRandom);
+    } else {
+      renderOutput(`<div class="verdict bad"><b>Not yet.</b> ${esc(cmp.reason)} Compare with the <em>Expected</em> tab.</div>`);
+    }
+  }
+
+  // ---------- drawer ----------
+  function renderDrawer() {
+    $("drawerBody").innerHTML = CONCEPTS.map((c) => {
+      const ps = PROBLEMS.filter((p) => p.concept === c.id);
+      const done = ps.filter((p) => state.solved[p.id]).length;
+      const open = c.week <= WEEK;
+      return `<div class="week"><div class="week-title"><strong>Week ${c.week} · ${esc(c.name)}</strong><span>${open ? `${done}/${ps.length}` : `unlocks ${fmtDate(unlockDate(c.week))}`}</span></div>
+        ${open ? `<ul class="plist">${ps.map((p) => `<li><button type="button" data-open="${p.id}" aria-current="${current && current.id === p.id}">
+          <span class="n">${p.id}</span><span class="t ${state.solved[p.id] ? "done" : ""}">${esc(p.title)}</span><span class="d ${p.difficulty}">${p.difficulty}</span></button></li>`).join("")}</ul>`
+          : `<div class="locked">${esc(c.blurb)}</div>`}</div>`;
+    }).join("");
+    $("drawerBody").querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => { openProblem(+b.dataset.open); toggleDrawer(false); }));
+  }
+  function toggleDrawer(show) { $("drawer").hidden = !show; $("backdrop").hidden = !show; if (show) $("closeDrawer").focus(); }
+
+  // ---------- events ----------
+  $("conceptSel").addEventListener("change", (e) => { filterConcept = e.target.value; pickRandom(); });
+  $("diffSeg").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    filterDiff = b.dataset.d;
+    $("diffSeg").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    pickRandom();
+  }));
+  $("randomBtn").addEventListener("click", pickRandom);
+  $("listBtn").addEventListener("click", () => { renderDrawer(); toggleDrawer(true); });
+  $("closeDrawer").addEventListener("click", () => toggleDrawer(false));
+  $("backdrop").addEventListener("click", () => toggleDrawer(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("drawer").hidden) toggleDrawer(false); });
+  $("runBtn").addEventListener("click", () => execute(false));
+  $("submitBtn").addEventListener("click", () => execute(true));
+  $("resetBtn").addEventListener("click", () => { $("editor").value = ""; if (current) { delete state.drafts[current.id]; save(); } $("editor").focus(); });
+  $("editor").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); execute(false); }
+    else if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); execute(true); }
+    else if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      const ta = e.target, s = ta.selectionStart;
+      ta.value = ta.value.slice(0, s) + "  " + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+    }
+  });
+  $("editor").addEventListener("input", () => { if (current) { state.drafts[current.id] = $("editor").value; save(); } });
+  window.addEventListener("hashchange", () => { const m = location.hash.match(/^#p(\d+)$/); if (m) openProblem(+m[1]); });
+
+  // ---------- boot ----------
+  fillConcepts();
+  updateProgress();
+  initSqlJs().then((S) => {
+    SQL = S;
+    $("runBtn").disabled = false; $("submitBtn").disabled = false;
+    const m = location.hash.match(/^#p(\d+)$/);
+    const fromHash = m && PROBLEMS.find((p) => p.id === +m[1] && unlocked(p));
+    const last = state.last && PROBLEMS.find((p) => p.id === state.last && unlocked(p));
+    openProblem(fromHash ? fromHash.id : last ? last.id : 1);
+  }).catch((e) => {
+    $("brief").innerHTML = `<div class="verdict bad">The SQL engine couldn't load: ${esc(e.message || e)}. Reload the page to try again.</div>`;
+  });
+})();
+</script>
+
+</body>
+</html>
